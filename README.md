@@ -58,20 +58,25 @@ Virtual vehicle simulator  ──MQTT──▶  Mosquitto broker  ──▶  Fas
   and an admin-only audit-log viewer.
 - **Real-time dashboard** with WebSocket updates, in-app notifications and a simulator console.
 - **Docker Compose** stack: Mosquitto (authenticated), PostgreSQL 17, backend, nginx-served frontend.
-- **Tests**: 91 backend tests (Pytest) and 9 frontend unit tests (Vitest), plus Playwright E2E.
+- **Tests**: 92 backend tests (Pytest) and 9 frontend unit tests (Vitest), plus Playwright E2E.
 
 ## Screenshots
 
-Captured from the running Docker stack (real data, system Edge browser):
+Captured from the running Docker stack (real data, system Edge browser). All images are in
+`docs/screenshots/`.
 
 | | |
 |---|---|
-| ![Overview](docs/screenshots/overview.png) | ![Live map](docs/screenshots/live-map.png) |
-| Fleet overview | Live map with geofences and route history |
-| ![Simulation](docs/screenshots/simulation-console.png) | ![Trip replay](docs/screenshots/trip-replay.png) |
-| Multi-vehicle simulation console | Trip replay and export |
-| ![Analytics](docs/screenshots/analytics.png) | ![Audit log](docs/screenshots/audit-log.png) |
-| Analytics | Audit log (admin) |
+| ![Overview](docs/screenshots/overview.png) Overview | ![Live map](docs/screenshots/live-map.png) Live vehicle tracking |
+| ![Security center](docs/screenshots/security-center.png) Security center | ![Geofences](docs/screenshots/geofence-management.png) Geofence management |
+| ![Route history](docs/screenshots/route-history.png) Route history | ![Analytics](docs/screenshots/analytics.png) Analytics dashboard |
+| ![Alerts](docs/screenshots/alerts.png) Alerts & notifications | ![Theft](docs/screenshots/theft-detection-alert.png) Theft detection alert |
+| ![Simulation](docs/screenshots/simulation-console.png) Simulation control center | ![GPS](docs/screenshots/gps-disconnection.png) GPS disconnection |
+| ![Replay](docs/screenshots/trip-replay.png) Trip replay & export | ![Audit](docs/screenshots/audit-log.png) Audit log |
+
+Mobile responsive layout:
+
+![Mobile responsive dashboard](docs/screenshots/mobile-responsive.png)
 
 ## Technology stack
 
@@ -296,7 +301,7 @@ Full reference: [docs/api-documentation.md](docs/api-documentation.md).
 ## Testing
 
 ```powershell
-# Backend (91 tests)
+# Backend (92 tests)
 cd backend
 ..\.venv\Scripts\python.exe -m pytest -q
 

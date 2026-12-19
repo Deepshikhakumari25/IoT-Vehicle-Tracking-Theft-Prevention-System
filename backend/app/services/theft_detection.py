@@ -81,11 +81,16 @@ def evaluate_theft_indicators(
             )
         )
 
-    # 2) Unexpected ignition activity while LOCKED (transition OFF -> ON).
+    # 2) Unexpected ignition activity while LOCKED: ignition turned ON, or the
+    #    vehicle was just LOCKED while its ignition is already running.
     if (
         locked
         and telemetry.ignition_status == IgnitionStatus.ON.value
-        and (previous is None or previous.ignition_status != IgnitionStatus.ON.value)
+        and (
+            previous is None
+            or previous.ignition_status != IgnitionStatus.ON.value
+            or previous.security_status != SecurityStatus.LOCKED.value
+        )
     ):
         drafts.append(
             AlertDraft(

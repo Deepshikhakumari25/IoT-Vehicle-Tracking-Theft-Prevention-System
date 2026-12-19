@@ -107,8 +107,6 @@ def trigger_scenario(
         if vehicle is None:
             raise NotFoundError("Vehicle", vehicle_id)
         vehicle.security_status = SecurityStatus.LOCKED.value
-        if vehicle.status is not None:
-            vehicle.status.security_status = SecurityStatus.LOCKED.value
         record_audit(
             db,
             action="simulation.scenario",

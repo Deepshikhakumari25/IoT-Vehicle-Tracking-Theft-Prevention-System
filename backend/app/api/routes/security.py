@@ -48,8 +48,6 @@ def _execute_control(
     )
     db.add(control)
     vehicle.security_status = new_status.value
-    if vehicle.status is not None:
-        vehicle.status.security_status = new_status.value
     record_audit(
         db,
         action=f"vehicle.control.{command.value.lower()}",

@@ -138,7 +138,7 @@ Part 1 completion report):
 
 | Check | Result |
 |---|---|
-| Backend Pytest | **91 passed**, 1 third-party deprecation warning (~22 s) |
+| Backend Pytest | **92 passed**, 1 third-party deprecation warning (~15 s) |
 | Frontend Vitest | **9 passed** (2 files) |
 | Frontend production build | **Success** (Vite 7.3.8, Rollup WASM, ~937 kB split into vendor chunks) |
 | MQTT authenticated pub/sub | **PASS**; anonymous connection rejected |

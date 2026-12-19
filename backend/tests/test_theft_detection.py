@@ -67,6 +67,32 @@ def test_ignition_tamper_only_on_transition(
     assert "ignition_tamper" in _types(alerts_for(client, operator_headers))
 
 
+def test_ignition_tamper_when_locking_a_moving_vehicle(
+    client: TestClient, operator_headers: dict[str, str]
+) -> None:
+    # Establish a moving, unlocked vehicle first.
+    ingest(
+        client,
+        operator_headers,
+        security_status="UNLOCKED",
+        ignition_status="ON",
+        speed=40,
+        message_id="moving-1",
+    )
+    client.post("/api/vehicles/VEH-001/control/lock", json={}, headers=operator_headers)
+    ingest(
+        client,
+        operator_headers,
+        security_status="LOCKED",
+        ignition_status="ON",
+        speed=40,
+        message_id="moving-2",
+    )
+    types = _types(alerts_for(client, operator_headers))
+    assert "ignition_tamper" in types
+    assert "movement_while_locked" in types
+
+
 def test_gps_loss_alert_after_streak(
     client: TestClient, operator_headers: dict[str, str]
 ) -> None:

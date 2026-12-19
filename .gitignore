@@ -28,8 +28,11 @@ test-results/
 *.key
 
 # Data / runtime
-data/*.db
-data/*.sqlite3
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
 logs/
 *.log
 backend/data/
