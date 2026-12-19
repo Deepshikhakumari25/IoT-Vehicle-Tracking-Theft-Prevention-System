@@ -93,12 +93,19 @@ the verbatim output of the actual simulator and Mosquitto subscriber; the raw lo
 | ![Geofence violation](social-assets/simulation/05-geofence-violation-simulation.png) Geofence violation | ![Theft detection](social-assets/simulation/06-theft-detection-scenario.png) Theft detection scenario |
 | ![Lock unlock](social-assets/simulation/07-vehicle-lock-unlock-simulation.png) Simulated lock/unlock | ![GPS disconnection](social-assets/simulation/08-gps-disconnection-scenario.png) GPS disconnection & recovery |
 
-Promotional designs built from the same real captures:
+Promotional set (12 graphics built from the same real captures):
 
-- LinkedIn: `social-assets/linkedin/linkedin-01-live-tracking.png`,
-  `social-assets/linkedin/linkedin-02-theft-detection.png`
-- Instagram: `social-assets/instagram/instagram-01-multi-vehicle.png`,
-  `social-assets/instagram/instagram-02-geofence-alerts.png`
+- **LinkedIn** (7 × 1200×627) in [`social-assets/linkedin/`](social-assets/linkedin):
+  `01-project-cover.png`, `02-live-tracking.png`, `03-multiple-vehicles.png`,
+  `04-mqtt-telemetry.png`, `05-geofence-alerts.png`, `06-theft-prevention.png`,
+  `07-architecture-and-tech-stack.png`
+- **Instagram** (5 × 1080×1350, 4:5) in [`social-assets/instagram/`](social-assets/instagram):
+  `01-project-cover.png`, `02-live-tracking.png`, `03-multiple-vehicles-mqtt.png`,
+  `04-geofence-and-theft-detection.png`, `05-simulation-and-github.png`
+
+Every graphic embeds the actual simulation screenshots, carries a SOFTWARE / VIRTUAL SIMULATION
+label, and states that no physical ESP32, GPS module or vehicle was tested. The GitHub URL appears
+in the final graphic of each platform.
 
 ### How the software simulation works
 
