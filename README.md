@@ -78,6 +78,49 @@ Mobile responsive layout:
 
 ![Mobile responsive dashboard](docs/screenshots/mobile-responsive.png)
 
+## Virtual Simulation Evidence
+
+The images below are genuine captures of the running software - no mock-ups and no image
+generation. Every asset is labelled **SOFTWARE / VIRTUAL SIMULATION**. The terminal frames render
+the verbatim output of the actual simulator and Mosquitto subscriber; the raw logs are kept in
+`social-assets/simulation/evidence/` and the uncomposited UI captures in
+`social-assets/simulation/raw/`.
+
+| | |
+|---|---|
+| ![Virtual vehicle running](social-assets/simulation/01-virtual-vehicle-running.png) Virtual vehicle running (terminal) | ![Live GPS](social-assets/simulation/02-live-gps-coordinates.png) Live GPS coordinates |
+| ![Multi vehicle](social-assets/simulation/03-multiple-vehicles-simulation.png) Multiple vehicles simultaneously | ![MQTT telemetry](social-assets/simulation/04-mqtt-telemetry-stream.png) MQTT telemetry stream |
+| ![Geofence violation](social-assets/simulation/05-geofence-violation-simulation.png) Geofence violation | ![Theft detection](social-assets/simulation/06-theft-detection-scenario.png) Theft detection scenario |
+| ![Lock unlock](social-assets/simulation/07-vehicle-lock-unlock-simulation.png) Simulated lock/unlock | ![GPS disconnection](social-assets/simulation/08-gps-disconnection-scenario.png) GPS disconnection & recovery |
+
+Promotional designs built from the same real captures:
+
+- LinkedIn: `social-assets/linkedin/linkedin-01-live-tracking.png`,
+  `social-assets/linkedin/linkedin-02-theft-detection.png`
+- Instagram: `social-assets/instagram/instagram-01-multi-vehicle.png`,
+  `social-assets/instagram/instagram-02-geofence-alerts.png`
+
+### How the software simulation works
+
+```
+Virtual vehicle (deterministic route engine, real SF waypoints)
+      │  TelemetryPayload JSON
+      ▼
+paho-mqtt publisher ──▶ authenticated Mosquitto broker
+      │
+      ▼
+FastAPI MQTT subscriber ──▶ validation (Pydantic) ──▶ idempotent ingest
+      │
+      ├─▶ SQLAlchemy (SQLite / PostgreSQL)
+      ├─▶ Haversine geofence engine (hysteresis + cooldown)
+      ├─▶ theft detection (locked movement, ignition, GPS loss, reconnect)
+      └─▶ alerts / notifications ──▶ WebSocket ──▶ React dashboard
+```
+
+Positions are interpolated along real San Francisco street waypoints using the Haversine
+great-circle distance; there is no ESP32, GPS receiver, GSM modem or vehicle. LOCK/UNLOCK only
+changes virtual state in the database and publishes to a local MQTT topic - no immobilizer exists.
+
 ## Technology stack
 
 | Layer | Technology | Version used |
