@@ -41,19 +41,37 @@ Virtual vehicle simulator  ──MQTT──▶  Mosquitto broker  ──▶  Fas
 
 - **Virtual vehicles** moving along three real San Francisco routes, with deterministic speed
   variation, headings and timestamps.
+- **Multi-vehicle simulation**: run several virtual vehicles concurrently, each with independent
+  pause/resume/stop and scenario controls.
 - **MQTT telemetry** over authenticated Mosquitto topics (`vehicle/{id}/telemetry|status|control|alerts`),
   with payload validation, QoS 1, reconnection and idempotent ingestion.
 - **Live OpenStreetMap tracking** with route history polylines and geofence overlays.
 - **Geofencing** using the Haversine great-circle distance, 200 m default radius, hysteresis and
-  alert cooldown, ignoring invalid or stale GPS fixes.
+  alert cooldown, ignoring invalid or stale GPS fixes - with full CRUD from the dashboard.
 - **Theft detection**: movement while LOCKED, unexpected ignition, GPS signal loss and network
   reconnect-after-outage, with severity levels and acknowledgements.
 - **Simulated security controls**: virtual LOCK/UNLOCK with command history and audit trail.
+- **Trip replay**: play recorded GPS tracks point by point, inspect recorded trips and export
+  history as GeoJSON or CSV.
 - **Analytics**: distance, average/max speed, trips, telemetry counts and alert breakdowns.
-- **Role-based access**: `admin`, `operator`, `viewer`, JWT authentication, bcrypt password hashing.
+- **Role-based access**: `admin`, `operator`, `viewer`, JWT authentication, bcrypt password hashing,
+  and an admin-only audit-log viewer.
 - **Real-time dashboard** with WebSocket updates, in-app notifications and a simulator console.
 - **Docker Compose** stack: Mosquitto (authenticated), PostgreSQL 17, backend, nginx-served frontend.
-- **Tests**: 78 backend tests (Pytest) and 9 frontend unit tests (Vitest), plus Playwright E2E.
+- **Tests**: 91 backend tests (Pytest) and 9 frontend unit tests (Vitest), plus Playwright E2E.
+
+## Screenshots
+
+Captured from the running Docker stack (real data, system Edge browser):
+
+| | |
+|---|---|
+| ![Overview](docs/screenshots/overview.png) | ![Live map](docs/screenshots/live-map.png) |
+| Fleet overview | Live map with geofences and route history |
+| ![Simulation](docs/screenshots/simulation-console.png) | ![Trip replay](docs/screenshots/trip-replay.png) |
+| Multi-vehicle simulation console | Trip replay and export |
+| ![Analytics](docs/screenshots/analytics.png) | ![Audit log](docs/screenshots/audit-log.png) |
+| Analytics | Audit log (admin) |
 
 ## Technology stack
 
@@ -268,8 +286,9 @@ Interactive docs are generated automatically:
 Authentication: `POST /api/auth/login` returns a JWT; send `Authorization: Bearer <token>`.
 Live updates: `ws://localhost:8765/ws/live?token=<JWT>`.
 
-Core endpoints: `GET /api/health`, `/api/vehicles`, `/api/vehicles/{id}/location|history|analytics`,
-`/api/alerts`, `/api/notifications`, `/api/simulation/status`, `POST /api/simulation/start|pause|resume|stop|scenario`,
+Core endpoints: `GET /api/health`, `/api/vehicles`, `/api/vehicles/{id}/location|history|trips|analytics`,
+`/api/vehicles/{id}/history/export?format=geojson|csv`, `/api/alerts`, `/api/notifications`,
+`/api/simulation/status|sessions`, `POST /api/simulation/start|pause|resume|stop|scenario`,
 `POST /api/vehicles/{id}/control/lock|unlock`.
 
 Full reference: [docs/api-documentation.md](docs/api-documentation.md).
@@ -277,7 +296,7 @@ Full reference: [docs/api-documentation.md](docs/api-documentation.md).
 ## Testing
 
 ```powershell
-# Backend (78 tests)
+# Backend (91 tests)
 cd backend
 ..\.venv\Scripts\python.exe -m pytest -q
 
@@ -315,8 +334,8 @@ See [docs/testing-strategy.md](docs/testing-strategy.md) for the full strategy a
 
 - **No physical hardware**: no ESP32, GPS, GSM, relay or real vehicle. Telemetry is synthetic.
 - **Simulated controls only**: LOCK/UNLOCK change virtual state; there is no ignition cutoff.
-- In-memory geofence latches and WebSocket fan-out assume a single backend worker. Multi-worker
-  deployments would need Redis (or sticky sessions) for shared state.
+- In-memory geofence latches, simulation sessions and WebSocket fan-out assume a single backend
+  worker. Multi-worker deployments would need Redis (or sticky sessions) for shared state.
 - The MQTT broker is local and dev-configured; TLS and per-device certificates are not set up.
 - JWT access tokens only (no refresh tokens, revocation list or MFA yet).
 - OpenStreetMap tiles need internet access in the browser; the rest works offline.
@@ -326,17 +345,17 @@ See [docs/testing-strategy.md](docs/testing-strategy.md) for the full strategy a
 - Playwright E2E requires downloading a browser and running services; it is not part of the default
   unit-test loop. On this host the bundled Chromium is blocked by the Application Control policy,
   so E2E runs use the allow-listed system Microsoft Edge (`E2E_CHANNEL=msedge`).
-- Only one backend-managed simulation runs at a time.
+- Simulation sessions are kept in memory in a single backend process.
 
 ## Future improvements
 
-- Redis-backed shared state, multiple concurrent vehicle simulations and horizontal scaling.
+- Redis-backed shared state and horizontal scaling.
 - Refresh tokens, token revocation, MFA and per-vehicle API keys for device auth.
 - MQTT over TLS with per-device certificates; production-grade broker ACLs.
 - Alert delivery via email/webhook/Slack and notification preferences.
-- Trip replay, clustering, heatmaps and export (GeoJSON/CSV).
+- Map clustering and heatmaps.
 - Prometheus metrics, structured JSON logging and OpenTelemetry traces.
-- GitHub Actions CI and a published container image.
+- Published container images and automated security scanning.
 - Hardware-in-the-loop adapter (kept isolated behind the same simulation interface).
 
 ## License

@@ -118,6 +118,13 @@ def test_simulation_speed_multiplies_distance() -> None:
     )
 
 
+def test_moving_vehicle_reports_ignition_on() -> None:
+    engine = make_engine()
+    assert engine.step().ignition_status == IgnitionStatus.ON.value
+    engine.trigger_scenario("stop_motion")
+    assert engine.step().ignition_status == IgnitionStatus.OFF.value
+
+
 def test_unknown_scenario_raises() -> None:
     engine = make_engine()
     try:

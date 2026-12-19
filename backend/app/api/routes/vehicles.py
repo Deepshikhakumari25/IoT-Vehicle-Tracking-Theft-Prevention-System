@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import csv
+import io
+import json
 from datetime import datetime
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -14,6 +18,7 @@ from app.core.time import ensure_utc_naive, utcnow
 from app.models.alert import Alert
 from app.models.enums import UserRole
 from app.models.telemetry import Telemetry
+from app.models.trip import Trip
 from app.models.user import User
 from app.models.vehicle import Vehicle, VehicleStatus
 from app.schemas.analytics import VehicleAnalytics
@@ -21,6 +26,7 @@ from app.schemas.vehicle import (
     HistoryPoint,
     HistoryResponse,
     LocationOut,
+    TripOut,
     VehicleCreate,
     VehicleOut,
 )
@@ -54,6 +60,17 @@ def _to_vehicle_out(vehicle: Vehicle, open_alerts: int = 0) -> VehicleOut:
     out = VehicleOut.model_validate(vehicle)
     out.open_alert_count = open_alerts
     return out
+
+
+def _history_filters(
+    vehicle_id: str, since: datetime | None, until: datetime | None
+) -> list:
+    filters = [Telemetry.vehicle_id == vehicle_id]
+    if since is not None:
+        filters.append(Telemetry.timestamp >= ensure_utc_naive(since))
+    if until is not None:
+        filters.append(Telemetry.timestamp <= ensure_utc_naive(until))
+    return filters
 
 
 @router.get("", response_model=list[VehicleOut], summary="List all vehicles")
@@ -166,11 +183,7 @@ def get_history(
     until: datetime | None = Query(default=None),
 ) -> HistoryResponse:
     get_vehicle_or_404(db, vehicle_id)
-    filters = [Telemetry.vehicle_id == vehicle_id]
-    if since is not None:
-        filters.append(Telemetry.timestamp >= ensure_utc_naive(since))
-    if until is not None:
-        filters.append(Telemetry.timestamp <= ensure_utc_naive(until))
+    filters = _history_filters(vehicle_id, since, until)
     total = db.scalar(select(func.count(Telemetry.id)).where(*filters)) or 0
     rows = db.scalars(
         select(Telemetry)
@@ -196,3 +209,127 @@ def get_vehicle_analytics(
 ) -> VehicleAnalytics:
     get_vehicle_or_404(db, vehicle_id)
     return vehicle_analytics(db, vehicle_id)
+
+
+@router.get(
+    "/{vehicle_id}/trips",
+    response_model=list[TripOut],
+    summary="Recorded trips for a vehicle",
+)
+def list_trips(
+    vehicle_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+    limit: int = Query(default=50, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+) -> list[TripOut]:
+    get_vehicle_or_404(db, vehicle_id)
+    rows = db.scalars(
+        select(Trip)
+        .where(Trip.vehicle_id == vehicle_id)
+        .order_by(Trip.started_at.desc(), Trip.id.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return [TripOut.model_validate(row) for row in rows]
+
+
+@router.get(
+    "/{vehicle_id}/history/export",
+    summary="Export route history as GeoJSON or CSV",
+    response_class=Response,
+)
+def export_history(
+    vehicle_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+    format: Literal["geojson", "csv"] = Query(default="geojson"),
+    since: datetime | None = Query(default=None),
+    until: datetime | None = Query(default=None),
+    limit: int = Query(default=10_000, ge=1, le=20_000),
+) -> Response:
+    get_vehicle_or_404(db, vehicle_id)
+    points = db.scalars(
+        select(Telemetry)
+        .where(*_history_filters(vehicle_id, since, until))
+        .order_by(Telemetry.timestamp, Telemetry.id)
+        .limit(limit)
+    ).all()
+
+    if format == "csv":
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(
+            [
+                "timestamp",
+                "latitude",
+                "longitude",
+                "speed_kmh",
+                "heading",
+                "gps_valid",
+                "ignition_status",
+                "security_status",
+                "simulation_status",
+                "message_id",
+            ]
+        )
+        for point in points:
+            writer.writerow(
+                [
+                    point.timestamp.isoformat(),
+                    point.latitude,
+                    point.longitude,
+                    point.speed_kmh,
+                    point.heading,
+                    point.gps_valid,
+                    point.ignition_status,
+                    point.security_status,
+                    point.simulation_status,
+                    point.message_id,
+                ]
+            )
+        return Response(
+            content=buffer.getvalue(),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{vehicle_id}-history.csv"'},
+        )
+
+    features: list[dict] = []
+    if points:
+        features.append(
+            {
+                "type": "Feature",
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": [[point.longitude, point.latitude] for point in points],
+                },
+                "properties": {"vehicle_id": vehicle_id, "point_count": len(points)},
+            }
+        )
+        for point in points:
+            features.append(
+                {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [point.longitude, point.latitude],
+                    },
+                    "properties": {
+                        "timestamp": point.timestamp.isoformat() + "Z",
+                        "speed_kmh": point.speed_kmh,
+                        "gps_valid": point.gps_valid,
+                        "ignition_status": point.ignition_status,
+                        "security_status": point.security_status,
+                        "simulation_status": point.simulation_status,
+                    },
+                }
+            )
+    collection = {
+        "type": "FeatureCollection",
+        "features": features,
+    }
+    return Response(
+        content=json.dumps(collection),
+        media_type="application/geo+json",
+        headers={"Content-Disposition": f'attachment; filename="{vehicle_id}-history.geojson"'},
+    )

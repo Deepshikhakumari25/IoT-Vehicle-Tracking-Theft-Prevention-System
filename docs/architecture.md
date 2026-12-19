@@ -49,7 +49,7 @@
 |---|---|---|
 | Simulation engine | `backend/app/simulation/engine.py` | Deterministic movement along a polyline, GPS/network/ignition/scenario state |
 | Route catalogue | `backend/app/simulation/routes.py` | Three real SF routes with Haversine distances |
-| Simulation manager | `backend/app/services/simulation_manager.py` | Background thread, MQTT publishing, fallback ingestion, controls |
+| Simulation manager | `backend/app/services/simulation_manager.py` | One background thread per vehicle, MQTT publishing, fallback ingestion, per-session controls |
 | MQTT integration | `backend/app/services/mqtt_service.py` | Connect/subscribe/publish, validation, reconnect, logging |
 | MQTT bus | `backend/app/services/mqtt_bus.py` | Decouples services from the MQTT client to avoid import cycles |
 | Telemetry pipeline | `backend/app/services/telemetry_service.py` | Idempotent persistence, state updates, detectors, trips, WS fan-out |
@@ -59,7 +59,7 @@
 | Analytics | `backend/app/services/analytics_service.py` | Distance, speed, trips and alert aggregates |
 | WebSocket manager | `backend/app/services/websocket_manager.py` | Thread-safe broadcast to browser clients |
 | REST API | `backend/app/api/routes/*` | Auth, vehicles, telemetry, simulation, alerts, notifications, geofences, audit |
-| Dashboard | `frontend/src` | React SPA with live map, alerts, analytics, simulator console |
+| Dashboard | `frontend/src` | React SPA: overview, live map with geofence CRUD, vehicles, alerts, analytics, replay, audit, multi-session simulator |
 
 ## 4. Layering
 
@@ -140,7 +140,7 @@ Single backend process, three concurrency domains:
 |---|---|---|
 | HTTP/WebSocket requests | asyncio (Uvicorn) | SQLAlchemy sessions per request |
 | MQTT callbacks | paho network thread | Own DB session per message |
-| Simulation ticks | one daemon thread | Own DB session per tick |
+| Simulation ticks | one daemon thread per simulated vehicle | Own DB session per tick |
 
 SQLite runs in WAL mode with a 30 s busy timeout and `foreign_keys=ON`; PostgreSQL uses MVCC.
 WebSocket broadcasts from worker threads are marshalled onto the asyncio loop with
@@ -157,7 +157,7 @@ WebSocket broadcasts from worker threads are marshalled onto the asyncio loop wi
 | String enums stored as VARCHAR | Portable between SQLite/Postgres, easy to extend | No DB-level enum constraint |
 | Naive UTC datetimes | Consistent comparisons on SQLite and Postgres | API clients must treat values as UTC |
 | JWT bearer + bcrypt | Stateless, standard, no server session store | No revocation until expiry |
-| Simulation inside the backend | One-command demo, API-controllable | One active simulation per process |
+| Simulation inside the backend | One-command demo, API-controllable, multiple vehicles concurrently | Sessions are in-memory and limited to one backend process |
 | Standalone simulator reuses the engine | No duplicate movement logic | Imports backend package via path shim |
 
 ## 9. Deployment view

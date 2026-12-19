@@ -120,8 +120,7 @@ export function UnlockIcon({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
-export function WifiIcon({ className = "h-5 w-5" }: IconProps) {
-  return (
+export function WifiIcon({ className = "h-5 w-5" }: IconProps) {  return (
     <svg {...base} className={className} aria-hidden="true">
       <path d="M2 8.8a16 16 0 0 1 20 0" />
       <path d="M5.5 12.5a11 11 0 0 1 13 0" />
@@ -139,6 +138,26 @@ export function SatelliteIcon({ className = "h-5 w-5" }: IconProps) {
       <path d="M18.6 9.9a3 3 0 0 0-4.2 4.2l2.1 2.1a3 3 0 0 0 4.2-4.2l-2.1-2.1Z" />
       <path d="M7 15a5 5 0 0 0 3 3" />
       <path d="M4 18a9 9 0 0 0 6 6" />
+    </svg>
+  );
+}
+
+export function HistoryIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
+export function ClipboardIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1" />
+      <path d="M9 10h6M9 14h6M9 18h4" />
     </svg>
   );
 }

@@ -1,5 +1,6 @@
 import type {
   Alert,
+  AuditLog,
   ControlResult,
   FleetOverview,
   Geofence,
@@ -9,13 +10,14 @@ import type {
   Route,
   SimulationStatus,
   TokenResponse,
+  Trip,
   User,
   Vehicle,
   VehicleAnalytics,
 } from "../types";
 import { clearToken, getToken } from "./format";
 
-const API_BASE: string = import.meta.env.VITE_API_BASE ?? "/api";
+const API_BASE: string = import.meta.env.VITE_API_BASE || "/api";
 
 export class ApiError extends Error {
   constructor(
@@ -74,6 +76,25 @@ function query(params: Record<string, string | number | boolean | undefined | nu
   return encoded ? `?${encoded}` : "";
 }
 
+async function downloadFile(path: string, filename: string): Promise<void> {
+  const headers = new Headers();
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${API_BASE}${path}`, { headers });
+  if (!response.ok) {
+    throw new ApiError(response.status, "download_error", `Export failed (${response.status})`);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const api = {
   login: (email: string, password: string) =>
     request<TokenResponse>("/auth/login", {
@@ -85,7 +106,7 @@ export const api = {
   vehicles: () => request<Vehicle[]>("/vehicles"),
   vehicle: (id: string) => request<Vehicle>(`/vehicles/${id}`),
   location: (id: string) => request<Location>(`/vehicles/${id}/location`),
-  history: (id: string, params: { limit?: number; offset?: number } = {}) =>
+  history: (id: string, params: { limit?: number; offset?: number; since?: string; until?: string } = {}) =>
     request<HistoryResponse>(`/vehicles/${id}/history${query(params)}`),
   vehicleAnalytics: (id: string) => request<VehicleAnalytics>(`/vehicles/${id}/analytics`),
   commands: (id: string) => request<ControlResult["command"][]>(`/vehicles/${id}/commands`),
@@ -117,10 +138,51 @@ export const api = {
 
   geofences: (vehicleId?: string) =>
     request<Geofence[]>(`/geofences${query({ vehicle_id: vehicleId })}`),
+  createGeofence: (payload: {
+    vehicle_id: string;
+    name: string;
+    center_lat: number;
+    center_lon: number;
+    radius_m: number;
+    hysteresis_m?: number;
+    cooldown_seconds?: number;
+    is_active?: boolean;
+  }) =>
+    request<Geofence>("/geofences", { method: "POST", body: JSON.stringify(payload) }),
+  updateGeofence: (
+    id: number,
+    payload: Partial<{
+      name: string;
+      center_lat: number;
+      center_lon: number;
+      radius_m: number;
+      hysteresis_m: number;
+      cooldown_seconds: number;
+      is_active: boolean;
+    }>,
+  ) =>
+    request<Geofence>(`/geofences/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteGeofence: (id: number) =>
+    request<{ message: string }>(`/geofences/${id}`, { method: "DELETE" }),
+
+  trips: (vehicleId: string, params: { limit?: number; offset?: number } = {}) =>
+    request<Trip[]>(`/vehicles/${vehicleId}/trips${query(params)}`),
+  exportHistory: (vehicleId: string, format: "geojson" | "csv") =>
+    downloadFile(
+      `/vehicles/${vehicleId}/history/export?format=${format}`,
+      `${vehicleId}-history.${format === "geojson" ? "geojson" : "csv"}`,
+    ),
+
+  auditLogs: (params: { action?: string; limit?: number; offset?: number } = {}) =>
+    request<AuditLog[]>(`/audit-logs${query(params)}`),
 
   fleetOverview: () => request<FleetOverview>("/analytics/overview"),
 
   simulationStatus: () => request<SimulationStatus>("/simulation/status"),
+  simulationSessions: () => request<SimulationStatus[]>("/simulation/sessions"),
   routes: () => request<Route[]>("/simulation/routes"),
   startSimulation: (payload: {
     vehicle_id?: string;
@@ -132,13 +194,29 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  pauseSimulation: () => request<SimulationStatus>("/simulation/pause", { method: "POST" }),
-  resumeSimulation: () => request<SimulationStatus>("/simulation/resume", { method: "POST" }),
-  stopSimulation: () => request<SimulationStatus>("/simulation/stop", { method: "POST" }),
-  scenario: (scenario: string, durationTicks?: number) =>
+  pauseSimulation: (vehicleId?: string) =>
+    request<SimulationStatus>("/simulation/pause", {
+      method: "POST",
+      ...(vehicleId ? { body: JSON.stringify({ vehicle_id: vehicleId }) } : {}),
+    }),
+  resumeSimulation: (vehicleId?: string) =>
+    request<SimulationStatus>("/simulation/resume", {
+      method: "POST",
+      ...(vehicleId ? { body: JSON.stringify({ vehicle_id: vehicleId }) } : {}),
+    }),
+  stopSimulation: (vehicleId?: string) =>
+    request<SimulationStatus>("/simulation/stop", {
+      method: "POST",
+      ...(vehicleId ? { body: JSON.stringify({ vehicle_id: vehicleId }) } : {}),
+    }),
+  scenario: (scenario: string, durationTicks?: number, vehicleId?: string) =>
     request<SimulationStatus>("/simulation/scenario", {
       method: "POST",
-      body: JSON.stringify({ scenario, duration_ticks: durationTicks ?? null }),
+      body: JSON.stringify({
+        scenario,
+        duration_ticks: durationTicks ?? null,
+        vehicle_id: vehicleId ?? null,
+      }),
     }),
 };
 

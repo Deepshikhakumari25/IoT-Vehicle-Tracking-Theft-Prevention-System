@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactElement } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import type { Notification } from "../types";
 import { api } from "../lib/api";
@@ -9,8 +10,10 @@ import {
   BellIcon,
   CarIcon,
   ChartIcon,
+  ClipboardIcon,
   CloseIcon,
   GridIcon,
+  HistoryIcon,
   LogoutIcon,
   MapIcon,
   MenuIcon,
@@ -18,19 +21,30 @@ import {
   ShieldIcon,
 } from "./icons";
 
-const NAV = [
+interface NavItem {
+  to: string;
+  label: string;
+  icon: (props: { className?: string }) => ReactElement;
+  adminOnly?: boolean;
+}
+
+const NAV: NavItem[] = [
   { to: "/overview", label: "Overview", icon: GridIcon },
   { to: "/map", label: "Live Map", icon: MapIcon },
   { to: "/vehicles", label: "Vehicles", icon: CarIcon },
   { to: "/alerts", label: "Alerts", icon: BellIcon },
   { to: "/analytics", label: "Analytics", icon: ChartIcon },
   { to: "/simulation", label: "Simulation", icon: PlayIcon },
+  { to: "/replay", label: "Trip Replay", icon: HistoryIcon },
+  { to: "/audit", label: "Audit Log", icon: ClipboardIcon, adminOnly: true },
 ];
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
+  const { user } = useAuth();
+  const items = NAV.filter((item) => !item.adminOnly || user?.role === "admin");
   return (
     <nav className="flex flex-1 flex-col gap-1 px-3">
-      {NAV.map(({ to, label, icon: Icon }) => (
+      {items.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}

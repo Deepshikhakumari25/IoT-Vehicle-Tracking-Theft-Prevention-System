@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -12,6 +12,7 @@ from app.models.vehicle import Vehicle
 from app.schemas.simulation import (
     RouteOut,
     ScenarioRequest,
+    SimulationControlRequest,
     SimulationStartRequest,
     SimulationStatusOut,
 )
@@ -22,9 +23,21 @@ from app.simulation.routes import list_routes
 router = APIRouter(prefix="/simulation", tags=["Simulation"])
 
 
-@router.get("/status", response_model=SimulationStatusOut, summary="Simulation status")
-def get_status(_user: User = Depends(get_current_user)) -> SimulationStatusOut:
-    return simulation_manager.status()
+@router.get("/status", response_model=SimulationStatusOut, summary="Simulation status (latest session)")
+def get_status(
+    vehicle_id: str | None = Query(default=None),
+    _user: User = Depends(get_current_user),
+) -> SimulationStatusOut:
+    return simulation_manager.status(vehicle_id)
+
+
+@router.get(
+    "/sessions",
+    response_model=list[SimulationStatusOut],
+    summary="All simulation sessions (multi-vehicle)",
+)
+def get_sessions(_user: User = Depends(get_current_user)) -> list[SimulationStatusOut]:
+    return simulation_manager.sessions()
 
 
 @router.get("/routes", response_model=list[RouteOut], summary="Available virtual routes")
@@ -50,25 +63,28 @@ def start_simulation(
     return simulation_manager.start(payload)
 
 
-@router.post("/pause", response_model=SimulationStatusOut, summary="Pause the simulation")
+@router.post("/pause", response_model=SimulationStatusOut, summary="Pause a simulation")
 def pause_simulation(
+    payload: SimulationControlRequest | None = None,
     _user: User = Depends(require_roles(UserRole.ADMIN, UserRole.OPERATOR)),
 ) -> SimulationStatusOut:
-    return simulation_manager.pause()
+    return simulation_manager.pause(payload.vehicle_id if payload else None)
 
 
-@router.post("/resume", response_model=SimulationStatusOut, summary="Resume the simulation")
+@router.post("/resume", response_model=SimulationStatusOut, summary="Resume a simulation")
 def resume_simulation(
+    payload: SimulationControlRequest | None = None,
     _user: User = Depends(require_roles(UserRole.ADMIN, UserRole.OPERATOR)),
 ) -> SimulationStatusOut:
-    return simulation_manager.resume()
+    return simulation_manager.resume(payload.vehicle_id if payload else None)
 
 
-@router.post("/stop", response_model=SimulationStatusOut, summary="Stop the simulation")
+@router.post("/stop", response_model=SimulationStatusOut, summary="Stop one or all simulations")
 def stop_simulation(
+    payload: SimulationControlRequest | None = None,
     _user: User = Depends(require_roles(UserRole.ADMIN, UserRole.OPERATOR)),
 ) -> SimulationStatusOut:
-    return simulation_manager.stop()
+    return simulation_manager.stop(payload.vehicle_id if payload else None)
 
 
 @router.post(

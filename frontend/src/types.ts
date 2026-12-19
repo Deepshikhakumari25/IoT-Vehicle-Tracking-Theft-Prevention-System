@@ -194,6 +194,32 @@ export interface FleetOverview {
   active_trips: number;
 }
 
+export interface Trip {
+  id: number;
+  vehicle_id: string;
+  status: "active" | "completed";
+  started_at: string;
+  ended_at: string | null;
+  start_lat: number | null;
+  start_lon: number | null;
+  end_lat: number | null;
+  end_lon: number | null;
+  distance_km: number;
+  max_speed_kmh: number;
+  avg_speed_kmh: number;
+}
+
+export interface AuditLog {
+  id: number;
+  user_id: number | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  details: Record<string, unknown> | null;
+  ip_address: string | null;
+  created_at: string;
+}
+
 export interface LiveEvent {
   event: string;
   data: Record<string, unknown>;

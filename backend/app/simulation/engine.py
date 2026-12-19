@@ -174,6 +174,11 @@ class VehicleSimulator:
             self._last_lat, self._last_lon, self._last_heading = lat, lon, heading
         # While GPS is lost the last known fix is replayed (realistic stale fix).
 
+        # A moving virtual vehicle has its ignition on; explicit scenario state
+        # (theft/ignition tamper) can force it on even while stationary.
+        moving = self.motion_enabled and speed > 0
+        ignition_on = self.ignition_on or moving
+
         return TelemetryFrame(
             vehicle_id=self.vehicle_id,
             latitude=self._last_lat if self._last_lat is not None else lat,
@@ -182,7 +187,7 @@ class VehicleSimulator:
             heading=self._last_heading,
             timestamp=self.clock(),
             gps_valid=self.gps_valid,
-            ignition_status=IgnitionStatus.ON.value if self.ignition_on else IgnitionStatus.OFF.value,
+            ignition_status=IgnitionStatus.ON.value if ignition_on else IgnitionStatus.OFF.value,
             security_status=SecurityStatus.LOCKED.value if self.locked else SecurityStatus.UNLOCKED.value,
             simulation_status=self.mode,
             network_connected=self.network_connected,

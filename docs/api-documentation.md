@@ -87,6 +87,8 @@ Every error uses one shape:
 | GET | `/api/vehicles/{vehicle_id}/location` | any | Latest position, online state, `stale` flag |
 | GET | `/api/vehicles/{vehicle_id}/history` | any | GPS samples; `limit` (1-2000), `offset`, `since`, `until` |
 | GET | `/api/vehicles/{vehicle_id}/analytics` | any | Distance, speeds, trips, alerts by severity |
+| GET | `/api/vehicles/{vehicle_id}/trips` | any | Recorded trips (`limit`, `offset`) |
+| GET | `/api/vehicles/{vehicle_id}/history/export` | any | Export as `format=geojson` (default) or `csv`, optional `since`, `until`, `limit` |
 
 Create vehicle:
 
@@ -146,13 +148,14 @@ Resubmitting the same `message_id` returns `{ "accepted": false, "duplicate": tr
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/api/simulation/status` | any | Current simulator state |
+| GET | `/api/simulation/status` | any | Latest session status (optional `vehicle_id` query) |
+| GET | `/api/simulation/sessions` | any | All sessions, one per simulated vehicle |
 | GET | `/api/simulation/routes` | any | Three predefined routes with distance |
-| POST | `/api/simulation/start` | admin/operator | Start the virtual vehicle |
-| POST | `/api/simulation/pause` | admin/operator | Pause |
-| POST | `/api/simulation/resume` | admin/operator | Resume |
-| POST | `/api/simulation/stop` | admin/operator | Stop and finalise trip |
-| POST | `/api/simulation/scenario` | admin/operator | Inject a scenario |
+| POST | `/api/simulation/start` | admin/operator | Start a simulation for a vehicle |
+| POST | `/api/simulation/pause` | admin/operator | Pause (body `{"vehicle_id": ...}` optional) |
+| POST | `/api/simulation/resume` | admin/operator | Resume (optional target vehicle) |
+| POST | `/api/simulation/stop` | admin/operator | Stop one vehicle or all when no target is given |
+| POST | `/api/simulation/scenario` | admin/operator | Inject a scenario into a session |
 
 Start body:
 
@@ -181,7 +184,9 @@ Status response:
   "last_error": null, "last_message_at": "2026-12-19T13:15:12" }
 ```
 
-Conflicts: starting twice, pausing when not running, resuming when not paused → `409`.
+Conflicts: starting the same vehicle twice returns `409`; starting a different vehicle is allowed
+and runs concurrently. With no `vehicle_id`, pause/resume target the most recently started active
+session and stop targets every active session.
 
 ### Analytics
 

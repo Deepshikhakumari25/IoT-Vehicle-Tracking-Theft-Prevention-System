@@ -6,7 +6,7 @@
 |---|---|---|
 | Uvicorn/FastAPI | `uvicorn app.main:app` | Until shutdown |
 | paho MQTT network thread | `mqtt_service.start()` in lifespan | Until `mqtt_service.stop()` |
-| Simulation worker thread | `SimulationManager.start()` | Until stop/process exit |
+| Simulation worker threads | `SimulationManager.start()` (one per vehicle) | Until stop/process exit |
 | Browser SPA + WebSocket | User session | Until logout/close |
 
 FastAPI lifespan performs: logging → WebSocket loop capture → table creation (dev only) →
@@ -95,7 +95,7 @@ samples older than `TELEMETRY_STALE_SECONDS` skip geofencing.
 State is keyed by geofence id and held in memory behind a lock. The alert itself is persisted with
 the geofence id, distance and radius in `details`. Reconfiguring a fence resets its latch.
 
-## 6. Simulation state machine
+## 6. Simulation state machine (per vehicle)
 
 ```
 IDLE ──start──▶ RUNNING ──pause──▶ PAUSED
@@ -105,14 +105,20 @@ IDLE ──start──▶ RUNNING ──pause──▶ PAUSED
                   └──stop──▶ STOPPED ──start──▶ RUNNING
 ```
 
+Each vehicle has its own `SimulationSession` (`engine`, worker thread, stop/pause events, state,
+error and timing fields) stored in a manager dictionary guarded by an `RLock`. Up to one session per
+vehicle is active; different vehicles run concurrently. `GET /api/simulation/sessions` exposes every
+session, and the existing single-status endpoint returns the most recent one.
+
 - `start` loads the vehicle and route, creates a fresh engine with a unique `run_id`, and starts a
-  daemon thread. A second start while alive returns **409 Conflict**.
-- Each tick: sync security state from DB → engine step → publish/ingest → status broadcast.
-- Scenarios mutate engine state and are reflected in `simulation_status` in every payload:
-  `normal`, `theft`, `gps_loss`, `network_disconnected`.
-- `gps_loss` and `network_disconnect` accept `duration_ticks` and auto-restore; `theft` and
+  daemon thread. A second start for the same vehicle returns **409 Conflict**.
+- Each tick: sync security state from the DB → engine step → publish to MQTT (or ingest directly
+  when the broker is unavailable) → broadcast a status event.
+- Scenarios mutate one session's engine state: `normal`, `theft`, `gps_loss`, `network_disconnected`.
+  `gps_loss` and `network_disconnect` accept `duration_ticks` and auto-restore; `theft` and
   `ignition_tamper` persist until `normal`.
-- `stop` joins the thread, closes any active trip and marks the vehicle offline.
+- `stop` joins the thread, closes any active trip, marks the vehicle offline and resets ignition.
+- Without a vehicle id, pause/resume act on the newest running session and stop ends all sessions.
 
 ## 7. Trip lifecycle
 
@@ -122,6 +128,19 @@ IDLE ──start──▶ RUNNING ──pause──▶ PAUSED
 | Each valid sample of an active trip | Add Haversine segment distance, update max speed, end position, average |
 | Ignition OFF | Complete trip |
 | Simulation stop | Complete trip with stop time |
+
+The simulation engine reports ignition ON while a vehicle is moving (and while a theft scenario
+forces it), so a normal simulated drive produces trips that can be replayed in the dashboard.
+
+## 7b. Replay and export
+
+- `GET /api/vehicles/{id}/trips` lists recorded trips (existing `trips` table).
+- `GET /api/vehicles/{id}/history/export?format=geojson|csv` streams the stored history as a
+  downloadable file. GeoJSON contains a LineString plus one Point feature per sample; CSV mirrors
+  the telemetry columns. Both honour `since`/`until`/`limit`.
+- The replay page loads history (optionally bounded by a trip's start/end), then advances an index
+  with a timer; the map draws the full track dimmed, the travelled part highlighted and a marker at
+  the current sample. No server-side replay state is needed.
 
 Segments longer than 5 km are treated as GPS jumps and excluded from odometer/trip distance.
 

@@ -31,6 +31,12 @@ class ScenarioRequest(BaseModel):
     duration_ticks: int | None = Field(default=None, ge=1, le=10_000)
 
 
+class SimulationControlRequest(BaseModel):
+    """Optional target for pause/resume/stop in multi-vehicle simulations."""
+
+    vehicle_id: str | None = None
+
+
 class SimulationStatusOut(BaseModel):
     state: Literal["idle", "running", "paused", "stopped"]
     vehicle_id: str | None = None

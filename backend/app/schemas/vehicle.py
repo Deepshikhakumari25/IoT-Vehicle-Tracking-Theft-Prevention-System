@@ -85,3 +85,18 @@ class HistoryResponse(BaseModel):
     vehicle_id: str
     points: list[HistoryPoint]
     total: int
+
+
+class TripOut(ORMModel):
+    id: int
+    vehicle_id: str
+    status: str
+    started_at: datetime
+    ended_at: datetime | None
+    start_lat: float | None
+    start_lon: float | None
+    end_lat: float | None
+    end_lon: float | None
+    distance_km: float
+    max_speed_kmh: float
+    avg_speed_kmh: float

@@ -213,7 +213,8 @@ cd backend
 ```
 
 The initial migration was generated with Alembic autogenerate and has been applied successfully to
-both SQLite and PostgreSQL 17.
+both SQLite and PostgreSQL 17. Part 2's multi-vehicle sessions are in-memory, and trip/export APIs
+read the existing `trips`/`telemetry` tables, so no new migration was required.
 
 ## Operational notes
 

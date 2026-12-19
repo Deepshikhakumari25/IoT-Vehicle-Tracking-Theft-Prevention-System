@@ -21,10 +21,18 @@ test.describe("FleetGuard dashboard", () => {
     await page.getByRole("link", { name: "Live Map" }).click();
     await expect(page.getByRole("heading", { name: "Live map", level: 1 })).toBeVisible();
     await expect(page.locator(".leaflet-container")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Geofences/ })).toBeVisible();
 
     await page.getByRole("link", { name: "Simulation" }).click();
     await expect(page.getByRole("heading", { name: "Simulation console" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Start/ })).toBeVisible();
+
+    await page.getByRole("link", { name: "Trip Replay" }).click();
+    await expect(page.getByRole("heading", { name: "Trip replay", level: 1 })).toBeVisible();
+
+    await page.getByRole("link", { name: "Audit Log" }).click();
+    await expect(page.getByRole("heading", { name: "Audit log", level: 1 })).toBeVisible();
+    await expect(page.getByText("auth.login").first()).toBeVisible();
   });
 
   test("invalid credentials show an error", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Circle, MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
@@ -21,6 +21,7 @@ import {
   inputClass,
 } from "../components/ui";
 import { LockIcon, UnlockIcon } from "../components/icons";
+import GeofencePanel from "../components/GeofencePanel";
 
 const DEFAULT_CENTER: [number, number] = [37.7749, -122.4194];
 
@@ -156,6 +157,15 @@ export default function MapPage() {
       setBusy(false);
     }
   };
+
+  const reloadFences = useCallback(async () => {
+    if (!selectedId) return;
+    try {
+      setGeofences(await api.geofences(selectedId));
+    } catch {
+      setGeofences([]);
+    }
+  }, [selectedId]);
 
   return (
     <div className="fade-up">
@@ -348,18 +358,20 @@ export default function MapPage() {
                 className="h-4 w-4 accent-[#14c8a6]"
               />
             </label>
-            <div className="mt-3 space-y-1.5">
-              {geofences.length === 0 && (
-                <p className="text-[11px] text-slate-500">No geofence configured for this vehicle.</p>
-              )}
-              {geofences.map((fence) => (
-                <p key={fence.id} className="text-[11px] text-slate-400">
-                  <span className="text-amber-300">◯</span> {fence.name} · radius{" "}
-                  {formatNumber(fence.radius_m, 0)} m
-                </p>
-              ))}
+            <div className="mt-3 text-[11px] text-slate-500">
+              {geofences.length === 0
+                ? "No geofence configured for this vehicle."
+                : `${geofences.length} geofence(s) drawn on the map.`}
             </div>
           </Card>
+
+          <GeofencePanel
+            vehicleId={selectedId}
+            position={position}
+            fences={geofences}
+            canEdit={canControl}
+            onChanged={reloadFences}
+          />
         </div>
       </div>
 

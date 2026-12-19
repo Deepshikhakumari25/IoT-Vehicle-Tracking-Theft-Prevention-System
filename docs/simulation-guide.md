@@ -39,7 +39,17 @@ Then:
 Speed (`speed_kmh`) is the vehicle's speed; `simulation_speed` is a time multiplier that advances
 more route distance per tick (useful for quick demos).
 
-Only one backend-managed simulation runs at a time (409 on double start).
+Only one session per vehicle can be active, but several vehicles can run concurrently. Pause,
+resume and stop accept an optional target:
+
+```http
+POST /api/simulation/pause      { "vehicle_id": "VEH-002" }
+POST /api/simulation/stop       { "vehicle_id": "VEH-002" }
+GET  /api/simulation/sessions
+```
+
+Without a `vehicle_id`, pause/resume target the most recently started active session and stop ends
+all sessions.
 
 ## 3. Scenarios
 

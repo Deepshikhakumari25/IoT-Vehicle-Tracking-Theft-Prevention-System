@@ -40,6 +40,8 @@ temporary SQLite database, fast bcrypt rounds, MQTT disabled and per-test schema
 | `test_theft_detection.py` | Movement while locked, ignition transition, GPS-loss streak, network reconnect, cooldown, acknowledgement |
 | `test_security_controls.py` | Lock/unlock flow, command history, viewer 403, 404, audit log, admin-only audit access |
 | `test_simulation.py` | Routes, full lifecycle (start/pause/resume/stop), telemetry via fallback, theft scenario alerts, GPS/network scenarios, validation/conflicts |
+| `test_multi_simulation.py` | Two vehicles concurrently, per-vehicle pause/resume/stop, same-vehicle conflict, status filter, scenario targeting |
+| `test_trips_export.py` | Trip creation/completion, GeoJSON export (line + points, lon/lat order), CSV export, time filters, invalid format, 404, auth |
 | `test_engine.py` | Determinism, route progress/loop, GPS freeze/restore, timers, network flags, theft state, stop motion, time multiplier |
 | `test_mqtt_payload.py` | Payload validation matrix, JSON roundtrip, extra fields, publish without broker |
 | `test_websocket.py` | Snapshot + ping/pong, invalid token error |
@@ -83,9 +85,13 @@ This catches type errors across every page and component, which unit tests do no
 
 `frontend/e2e/dashboard.spec.ts`:
 
-1. Admin logs in, sees the fleet overview, navigates to the live map (Leaflet container visible)
-   and to the simulation console.
+1. Admin logs in, sees the fleet overview, navigates to the live map (Leaflet container and
+   geofence panel visible), the simulation console, the trip replay page and the admin audit log.
 2. Invalid credentials show the API error message.
+
+Screenshots are captured by `frontend/scripts/capture-screenshots.mjs` against the running stack
+(see `docs/screenshots/`). It starts two simulations, exercises lock/unlock for audit entries, and
+saves every page.
 
 Credentials are provided via environment variables and are never committed:
 
@@ -98,7 +104,12 @@ npm run test:e2e
 
 Prerequisites: backend on 8765 (Vite proxy target) and Playwright Chromium. The Playwright config
 starts the Vite dev server on a dedicated strict port **5190** (`reuseExistingServer: true`), so it
-never collides with other projects on this machine.
+never collides with other projects on this machine. To test the deployed Docker build instead:
+
+```powershell
+$env:E2E_BASE_URL="http://localhost:3080"
+npm run test:e2e
+```
 
 On hosts where the Chromium build is blocked by an Application Control policy, use an
 allow-listed system browser instead:
@@ -127,7 +138,7 @@ Part 1 completion report):
 
 | Check | Result |
 |---|---|
-| Backend Pytest | **78 passed**, 1 third-party deprecation warning (~10 s) |
+| Backend Pytest | **91 passed**, 1 third-party deprecation warning (~22 s) |
 | Frontend Vitest | **9 passed** (2 files) |
 | Frontend production build | **Success** (Vite 7.3.8, Rollup WASM, ~937 kB split into vendor chunks) |
 | MQTT authenticated pub/sub | **PASS**; anonymous connection rejected |
@@ -136,7 +147,9 @@ Part 1 completion report):
 | Lock/unlock via MQTT | **PASS** - `mqtt_published=true` |
 | PostgreSQL 17 migration | **PASS** - `c95d6502be67 (head)` |
 | Docker Compose config | **PASS** |
-| Playwright E2E | **2 passed** using system Edge (`E2E_CHANNEL=msedge`); bundled Chromium is blocked by the host Application Control policy |
+| Playwright E2E | **2 passed** against the deployed Docker stack using system Edge (`E2E_CHANNEL=msedge`); bundled Chromium is blocked by the host Application Control policy |
+| WebSocket through nginx | **PASS** - snapshot with 3 vehicles, `ping` → `pong` |
+| Screenshots | **8 pages captured** from the running stack into `docs/screenshots/` |
 
 ## 9. Coverage gaps / next steps
 

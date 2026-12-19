@@ -57,13 +57,23 @@
 - [x] MQTT auth + full telemetry pipeline manually verified
 - [x] README + 8 documents in `docs/`
 
-## Part 2 - Backlog
+## Part 2 - Completed
 
 ### Product
-- [ ] Multiple concurrent simulations (per vehicle) and fleet-wide demo
-- [ ] Trip replay, export (GeoJSON/CSV), heatmaps and map clustering
-- [ ] Geofence CRUD UI (API exists)
-- [ ] Audit log viewer UI (admin)
+- [x] Multiple concurrent simulations (per vehicle) with per-session controls
+- [x] Trip replay (point-by-point playback with speed control)
+- [x] Route export (GeoJSON + CSV, from the backend)
+- [x] Geofence CRUD UI (create at current position, edit radius, enable/disable, delete)
+- [x] Audit log viewer UI (admin, filter + pagination + details)
+- [x] Real screenshots captured from the running stack (`docs/screenshots/`)
+
+### Platform
+- [x] GitHub Actions CI workflow for backend and frontend jobs (Part 1, retained)
+
+## Part 2 - Remaining backlog
+
+### Product
+- [ ] Heatmaps and map clustering
 - [ ] Notification preferences and email/webhook delivery
 - [ ] Alert detail drawer with evidence JSON
 
@@ -73,6 +83,6 @@
 - [ ] MQTT over TLS with per-device certificates and ACLs
 - [ ] Prometheus metrics, structured JSON logs, OpenTelemetry traces
 - [ ] Telemetry retention/partitioning and materialised analytics
-- [ ] GitHub Actions CI (backend, frontend, Docker build, security scan)
+- [ ] Docker build and security scan in CI
 - [ ] Kubernetes/Helm deployment manifests
 - [ ] Hardware-in-the-loop adapter behind the simulation interface
