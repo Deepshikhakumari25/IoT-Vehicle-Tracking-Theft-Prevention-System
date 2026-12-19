@@ -1,0 +1,19 @@
+# Runtime dependencies - pinned to versions verified on Python 3.14.6 (Windows).
+# Install: python -m pip install -r requirements.txt
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+SQLAlchemy==2.1.10
+alembic==1.20.1
+pydantic==2.14.4
+pydantic-settings==2.16.4
+PyJWT==2.15.1
+paho-mqtt==2.2.0
+bcrypt==5.1.0
+email-validator==2.4.0
+python-dotenv==1.2.4
+# PostgreSQL drivers:
+# - psycopg is used inside Linux/Docker deployments.
+# - pg8000 is a pure-Python fallback for Windows hosts where a local
+#   Application Control policy blocks the psycopg libpq DLL.
+psycopg[binary]==3.3.10
+pg8000==1.31.8

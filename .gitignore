@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.tsbuildinfo
+
+# Node
+node_modules/
+dist/
+.vite/
+playwright-report/
+test-results/
+*.local
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Data / runtime
+data/*.db
+data/*.sqlite3
+logs/
+*.log
+backend/data/
+.pids/
+tmp/
+
+# MQTT generated credentials
+mqtt/passwd
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

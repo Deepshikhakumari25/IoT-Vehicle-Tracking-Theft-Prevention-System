@@ -1,0 +1,126 @@
+name: iot-vehicle-tracking
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: iot-vtp-mosquitto
+    ports:
+      - "18830:1883"
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:-vtp}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?Set MQTT_PASSWORD in .env}
+    volumes:
+      - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mqtt/docker-entrypoint.sh:/mosquitto/config/docker-entrypoint.sh:ro
+    command: ["sh", "/mosquitto/config/docker-entrypoint.sh"]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mosquitto_sub -h localhost -p 1883 -u \"$$MQTT_USERNAME\" -P \"$$MQTT_PASSWORD\" -t '$$SYS/broker/version' -C 1 -W 3 >/dev/null 2>&1 || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: iot-vtp-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vtp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-vtp}
+    ports:
+      - "55432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: iot-vtp-backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-vtp}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-vtp}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_ENABLED: "true"
+      CORS_ORIGINS: http://localhost:3080,http://localhost:5173,http://127.0.0.1:5173
+      AUTO_CREATE_TABLES: "false"
+    ports:
+      - "8765:8000"
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    command:
+      ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: iot-vtp-frontend
+    ports:
+      - "3080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Optional standalone MQTT simulator: docker compose --profile simulator up simulator
+  simulator:
+    profiles: ["simulator"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: iot-vtp-simulator
+    volumes:
+      - ./:/workspace:ro
+    working_dir: /workspace
+    command:
+      [
+        "python",
+        "simulator/run_simulator.py",
+        "--vehicle-id",
+        "VEH-001",
+        "--route",
+        "sf-embarcadero",
+        "--mqtt-host",
+        "mosquitto",
+        "--mqtt-port",
+        "1883",
+        "--mqtt-username",
+        "${MQTT_USERNAME:-vtp}",
+        "--mqtt-password",
+        "${MQTT_PASSWORD}",
+      ]
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

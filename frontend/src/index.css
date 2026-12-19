@@ -1,0 +1,88 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --color-ink-950: #070d18;
+  --color-ink-900: #0b1424;
+  --color-ink-800: #111d33;
+  --color-ink-700: #172642;
+  --color-ink-600: #213356;
+  --color-brand-400: #38e1c0;
+  --color-brand-500: #14c8a6;
+  --color-brand-600: #0ea88c;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-ink-950 text-slate-200 antialiased;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* Leaflet dark integration */
+.leaflet-container {
+  background: #0b1424;
+  font: inherit;
+}
+.leaflet-control-attribution {
+  background: rgba(7, 13, 24, 0.75) !important;
+  color: #94a3b8 !important;
+}
+.leaflet-control-attribution a {
+  color: #38e1c0 !important;
+}
+.leaflet-bar a {
+  background: #111d33 !important;
+  color: #e2e8f0 !important;
+  border-color: #213356 !important;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #111d33;
+  color: #e2e8f0;
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #213356 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #213356;
+  border-radius: 9999px;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.fade-up {
+  animation: fade-up 0.25s ease-out;
+}
